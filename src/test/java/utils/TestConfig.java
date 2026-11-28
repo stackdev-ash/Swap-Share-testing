@@ -2,9 +2,12 @@ package utils;
 
 public class TestConfig {
 
-    public static final String APP_URL = "http://localhost:5173";
-    public static final String API_URL = "http://localhost:5000";
+    public static final String APP_URL = System.getProperty("app.url", "http://localhost:5173");
+    public static final String API_URL = System.getProperty("api.url", "http://localhost:5000");
     public static final String LOGIN_URL = APP_URL + "/login";
+
+    public static final String BROWSER =
+            System.getProperty("browser", "chrome");
 
     public static final String TEST_EMAIL =
             System.getenv().getOrDefault("TEST_EMAIL", "selenium.test@gmail.com");
