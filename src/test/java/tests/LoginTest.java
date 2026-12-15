@@ -14,6 +14,10 @@ import utils.Locators;
 import utils.TestBase;
 import utils.TestConfig;
 
+import utils.TestAccount;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.testng.annotations.DataProvider;
+
 public class LoginTest extends TestBase {
     @Test
     public void seleniumTestLogin() {
@@ -68,113 +72,91 @@ public class LoginTest extends TestBase {
         }
     }
 
-    @Test(dependsOnMethods = "seleniumTestLogin")
+    @Test
     public void sessionPersistsAfterReload() {
 
-        String testCaseId = "TC-LOGIN-002";
-        String scenario =
-                "Authenticated session persists after reload";
-        String expected =
-                "User remains authenticated after page reload.";
+        runTest(
+        "TC-LOGIN-002",
+        "Authenticated session persists after reload",
+        "User remains authenticated after page reload.",
+        () -> {
 
-        try {
-            System.out.println(
-                    "\nTC-LOGIN-002: Session persists after reload");
+            TestAccount.login(driver);
 
-            // Same WebDriver instance and same session.
-            helper.refresh();
-
-            WebElement logoutButton =
-                    helper.waitForElement(
-                            Locators.LOGOUT_BUTTON, 10);
-
-            Assert.assertTrue(
-                    logoutButton.isDisplayed(),
-                    "Logout button disappeared after reload.");
-
-            System.out.println(
-                    "User remained logged in after reload.");
-
-            ExcelReporter.saveResult(
-                    testCaseId,
-                    scenario,
-                    expected,
-                    "Session persisted after page reload.",
-                    "PASS");
-
-        } catch (AssertionError | RuntimeException e) {
-
-            ExcelReporter.saveResult(
-                    testCaseId,
-                    scenario,
-                    expected,
-                    e.getMessage(),
-                    "FAIL");
-
-            throw e;
-        }
-    }
-
-    @Test(dependsOnMethods = "sessionPersistsAfterReload")
-    public void authenticatedUserEndpointWorks() {
-
-        String testCaseId = "TC-LOGIN-003";
-        String scenario =
-                "Verify authenticated user endpoint";
-        String expected =
-                "/auth/user returns HTTP 200.";
-
-        try {
-            System.out.println(
-                    "\nTC-LOGIN-003: Verify authenticated user endpoint");
-
-            JavascriptExecutor js =
-                    (JavascriptExecutor) driver;
-
-            String script =
-                    "const callback = arguments[arguments.length - 1];"
-                    + "fetch(arguments[0], {"
-                    + "method: 'GET',"
-                    + "credentials: 'include'"
-                    + "})"
-                    + ".then(response => callback({status: response.status}))"
-                    + ".catch(error => callback({status: 0}));";
-
-            Object result =
-                    js.executeAsyncScript(
-                            script,
-                            TestConfig.API_URL + "/auth/user");
-
-            @SuppressWarnings("unchecked")
-            Map<String, Object> response =
-                    (Map<String, Object>) result;
-
-            int status =
-                    ((Number) response.get("status")).intValue();
+            Map<String, Object> beforeReload =
+                    TestAccount.getAuthenticatedUser(driver);
 
             Assert.assertEquals(
-                    status,
-                    200,
-                    "/auth/user did not return 200.");
+                    ((Number) beforeReload.get("status")).intValue(),
+                    200
+            );
 
-            ExcelReporter.saveResult(
-                    testCaseId,
-                    scenario,
-                    expected,
-                    "/auth/user returned 200.",
-                    "PASS");
+            helper.refresh();
 
-        } catch (AssertionError | RuntimeException e) {
+            helper.waitForElement(
+                    Locators.LOGOUT_BUTTON, 10
+            );
 
-            ExcelReporter.saveResult(
-                    testCaseId,
-                    scenario,
-                    expected,
-                    e.getMessage(),
-                    "FAIL");
-            throw e;
+            Map<String, Object> afterReload =
+                    TestAccount.getAuthenticatedUser(driver);
+
+            Assert.assertEquals(
+                    ((Number) afterReload.get("status")).intValue(),
+                    200
+            );
+
+            Map<?, ?> userBefore =
+                    (Map<?, ?>) beforeReload.get("body");
+
+            Map<?, ?> userAfter =
+                    (Map<?, ?>) afterReload.get("body");
+
+            Assert.assertNotNull(userBefore.get("user_id"));
+
+            Assert.assertEquals(
+                    userAfter.get("user_id"),
+                    userBefore.get("user_id"),
+                    "Authenticated user changed after reload."
+            );
         }
-    }
+        );
+        }
+
+    @Test
+    public void authenticatedUserEndpointWorks() {
+
+        runTest(
+        "TC-LOGIN-003",
+        "Verify authenticated user endpoint",
+        "Endpoint returns HTTP 200 and valid user data.",
+        () -> {
+
+            TestAccount.login(driver);
+
+            Map<String, Object> response =
+                    TestAccount.getAuthenticatedUser(driver);
+
+            Assert.assertEquals(
+                    ((Number) response.get("status")).intValue(),
+                    200,
+                    "Unexpected HTTP status."
+            );
+
+            Assert.assertTrue(
+                    response.get("body") instanceof Map,
+                    "Response body is not a user object."
+            );
+
+            Map<?, ?> user =
+                    (Map<?, ?>) response.get("body");
+
+            Assert.assertNotNull(
+                    user.get("user_id"),
+                    "Authenticated user ID is missing."
+            );
+        }
+        );
+        }
 
     @Test
     public void loginPageElementsAreDisplayed() {

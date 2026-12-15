@@ -148,4 +148,46 @@ public final class TestAccount {
 
         driver.get(TestConfig.APP_URL);
         }
+
+        @SuppressWarnings("unchecked")
+        public static Map<String, Object> getAuthenticatedUser( 
+        WebDriver driver
+        ) {
+
+        JavascriptExecutor js = (JavascriptExecutor) driver;
+
+        String script = """
+            const callback = arguments[arguments.length - 1];
+
+            fetch(arguments[0], {
+                method: 'GET',
+                credentials: 'include'
+            })
+            .then(async response => {
+
+                const text = await response.text();
+                let body = null;
+
+                try {
+                    body = JSON.parse(text);
+                } catch (error) {
+                    body = text;
+                }
+
+                callback({
+                    status: response.status,
+                    body: body
+                });
+            })
+            .catch(error => callback({
+                status: 0,
+                error: String(error)
+            }));
+            """;
+
+        return (Map<String, Object>) js.executeAsyncScript(
+            script,
+            TestConfig.API_URL + "/auth/user"
+        );
+        }
 }
