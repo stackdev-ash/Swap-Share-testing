@@ -4,6 +4,11 @@ import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
+import java.time.Duration;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
 
 import java.util.List;
 
@@ -51,28 +56,27 @@ public class TestHelper {
 
 
     public void click(By locator) {
-    WebElement element = find(locator);
+    WebElement element = new WebDriverWait(
+            driver, Duration.ofSeconds(10)
+    ).until(
+            ExpectedConditions.elementToBeClickable(locator)
+    );
 
     ((JavascriptExecutor) driver).executeScript(
-        "arguments[0].scrollIntoView({block: 'center', inline: 'center'});",
-        element
+            "arguments[0].scrollIntoView({block: 'center'});",
+            element
     );
 
     element.click();
 }
 
 
-    public void type(
-            By locator,
-            String text
-    ) {
+    public void type(By locator, String text) {
 
-        WebElement element =
-                find(locator);
+    WebElement element = waitForElement(locator, 10);
 
-        element.clear();
-
-        element.sendKeys(text);
+    element.clear();
+    element.sendKeys(text);
     }
 
 
@@ -87,30 +91,13 @@ public class TestHelper {
         driver.navigate().refresh();
     }
 
-    public WebElement waitForElement(
-            By locator,
-            int seconds
-    ) {
+    public WebElement waitForElement(By locator, int seconds) {
 
-        long endTime =
-                System.currentTimeMillis()
-                        + (seconds * 1000L);
-
-        while (
-                System.currentTimeMillis()
-                        < endTime
-        ) {
-
-            if (isDisplayed(locator)) {
-                return find(locator);
-            }
-
-            sleep(250);
-        }
-
-        throw new RuntimeException(
-                "Element not found: " + locator
-        );
+    return new WebDriverWait(
+            driver, Duration.ofSeconds(seconds)
+    ).until(
+            ExpectedConditions.visibilityOfElementLocated(locator)
+    );
     }
 
 

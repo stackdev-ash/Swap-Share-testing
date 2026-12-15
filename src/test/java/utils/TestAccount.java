@@ -116,4 +116,36 @@ public final class TestAccount {
                 }
                 return expression.append(")").toString();
         }
+
+        public static void logout(WebDriver driver) {
+
+        driver.get(TestConfig.APP_URL);
+
+        JavascriptExecutor js = (JavascriptExecutor) driver;
+
+        String script = """
+            const callback = arguments[arguments.length - 1];
+
+            fetch(arguments[0], {
+                method: 'POST',
+                credentials: 'include'
+            })
+            .then(response => callback(response.status))
+            .catch(() => callback(0));
+            """;
+
+        Object result = js.executeAsyncScript(
+            script,
+            TestConfig.API_URL + "/auth/logout"
+        );
+
+        int status = ((Number) result).intValue();
+
+        Assert.assertTrue(
+            status == 200 || status == 204,
+            "Logout failed with HTTP status: " + status
+        );
+
+        driver.get(TestConfig.APP_URL);
+        }
 }
